@@ -193,6 +193,18 @@ func (r *orderRepository) UpdateStatus(ctx context.Context, id string, status mo
 
 func (r *orderRepository) ListOrders(ctx context.Context, limit int, offset int) ([]model.Order, error) {
 	query := `SELECT id, client_id, status, total, created_at FROM orders LIMIT $1 OFFSET $2`
+	queryItems := `
+	SELECT io.id, 
+	io.order_id, 
+	io.product_id, 
+	p.name AS product_name, 
+	io.quantity, 
+	io.price 
+	FROM item_orders io
+	JOIN products p ON io.product_id = p.id
+	WHERE io.order_id = ANY($1)
+	`
+
 	rows, err := r.db.Query(ctx, query, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list orders: %w", err)
@@ -200,6 +212,9 @@ func (r *orderRepository) ListOrders(ctx context.Context, limit int, offset int)
 	defer rows.Close()
 
 	var orders []model.Order
+	var orderIDs []string
+	orderMap := make(map[string]int)
+
 	for rows.Next() {
 		var o model.Order
 		err := rows.Scan(
@@ -212,11 +227,44 @@ func (r *orderRepository) ListOrders(ctx context.Context, limit int, offset int)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan order: %w", err)
 		}
+
+		o.Items = []model.ItemOrder{}
 		orders = append(orders, o)
+
+		orderIDs = append(orderIDs, o.ID)
+		orderMap[o.ID] = len(orders) - 1
 	}
 
 	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("error during orders iteration: %w", err)
+	}
+
+	if len(orderIDs) > 0 {
+		rowsItem, errItems := r.db.Query(ctx, queryItems, orderIDs)
+		if errItems != nil {
+			return nil, fmt.Errorf("failed to query order items: %w", errItems)
+		}
+		defer rowsItem.Close()
+		for rowsItem.Next() {
+			var item model.ItemOrder
+			err := rowsItem.Scan(
+				&item.ID,
+				&item.OrderID,
+				&item.ProductID,
+				&item.ProductName,
+				&item.Quantity,
+				&item.Price,
+			)
+			if err != nil {
+				return nil, fmt.Errorf("failed to scan items order: %w", err)
+			}
+			if idx, ok := orderMap[item.OrderID]; ok {
+				orders[idx].Items = append(orders[idx].Items, item)
+			}
+		}
+		if err = rowsItem.Err(); err != nil {
+			return nil, fmt.Errorf("error during items iteration: %w", err)
+		}
 	}
 
 	return orders, nil
