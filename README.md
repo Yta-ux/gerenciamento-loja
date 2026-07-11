@@ -89,19 +89,37 @@ curl -X POST http://localhost:8080/clientes \
 
 ---
 
-### 📦 2. Produtos (Busca de IDs)
+### 📦 2. Produtos (Validação e Busca)
 
-Antes de criar um pedido, precisamos consultar os produtos inseridos pelo `seed.go` para pegar os seus IDs de teste.
+Antes de criar um pedido, precisamos consultar os produtos inseridos pelo `seed.go` para pegar os seus IDs de teste. Também podemos testar o sistema de validação acumulativa de produtos.
 
 #### Buscar lista de produtos (Com paginação)
 ```bash
 curl "http://localhost:8080/produtos?limit=5&offset=0"
 ```
-*   **Resposta Esperada**: Status `200 OK` trazendo os primeiros 5 produtos de tecnologia da lista. Escolha um produto e **copie o seu `id`** (ex: do "Teclado Mecanico RGB" ou "Placa de Video RTX 4060").
+*   **Resposta Esperada**: Status `200 OK` trazendo os primeiros 5 produtos de tecnologia da lista (com seus nomes e IDs). Escolha um produto e **copie o seu `id`** (ex: "Placa de Video RTX 4060").
+
+#### Caso de Falha: Validação Acumulativa (`errors.Join`)
+Tente cadastrar um produto inválido forçando múltiplos erros simultâneos (nome vazio, preço menor ou igual a zero e estoque negativo):
+```bash
+curl -X POST http://localhost:8080/produtos \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "",
+    "price": -100,
+    "stock": -5
+  }'
+```
+*   **Resposta Esperada**: Status `500 Internal Server Error` (ou mapeado apropriadamente) contendo **todas as três mensagens de erro acumuladas** na mesma resposta:
+    ```json
+    {
+      "error": "product name cannot be empty\nproduct price must be greater than zero\nproduct stock cannot be negative"
+    }
+    ```
 
 ---
 
-### 🛍️ 3. Pedidos e Estoque (Fluxo de Venda)
+### 🛍️ 3. Pedidos e Estoque (Fluxo de Venda e Desconto)
 
 Com o ID do cliente criado no passo 1 e o ID de um produto do passo 2, faremos os testes abaixo:
 
@@ -123,6 +141,23 @@ curl -X POST http://localhost:8080/pedidos \
 *   **Resposta Esperada**: Status `201 Created` mostrando o pedido com o status inicial `"PENDING"`, o total calculado e o preço do item travado no valor atual.
 *   **Efeito Colateral**: O estoque deste produto será decrementado em 2 unidades no banco de dados através de uma transação segura.
 
+#### Caso de Sucesso com Desconto Automático (Total > R$ 5.000,00)
+Tente comprar uma quantidade que ultrapasse R$ 5.000,00. Por exemplo, 3 unidades de "Placa de Video RTX 4060" (preço unitário: R$ 2.200,00, total de R$ 6.600,00):
+```bash
+curl -X POST http://localhost:8080/pedidos \
+  -H "Content-Type: application/json" \
+  -d '{
+    "client_id": "<ID_CLIENTE>",
+    "items": [
+      {
+        "product_id": "<ID_PRODUTO_RTX_4060>",
+        "quantity": 3
+      }
+    ]
+  }'
+```
+*   **Resposta Esperada**: Status `201 Created` mostrando o pedido com o total calculado com **10% de desconto automático** (R$ 5.940,00 ao invés de R$ 6.600,00).
+
 #### Caso de Falha: Estoque Insuficiente
 Tente criar um pedido pedindo uma quantidade absurda de itens (ex: 9999):
 ```bash
@@ -142,7 +177,7 @@ curl -X POST http://localhost:8080/pedidos \
 
 ---
 
-### 💳 4. Transições de Status e Devolução de Estoque
+### 💳 4. Transições de Status, Filtros e Devolução de Estoque
 
 #### Caso de Sucesso: Pagar Pedido
 *Substitua `<ID_PEDIDO>` pelo ID do pedido criado com sucesso:*
@@ -150,6 +185,13 @@ curl -X POST http://localhost:8080/pedidos \
 curl -X POST http://localhost:8080/pedidos/<ID_PEDIDO>/pagar
 ```
 *   **Resposta Esperada**: Status `200 OK` com a mensagem `"order paid successfully"`. O status do pedido passa a ser `PAID`.
+
+#### Caso de Sucesso: Listar apenas Pedidos Pagos (Filtro por Predicado)
+Obtenha a lista apenas de pedidos que foram pagos:
+```bash
+curl "http://localhost:8080/pedidos/pagos?limit=10&offset=0"
+```
+*   **Resposta Esperada**: Status `200 OK` trazendo apenas os pedidos com status `PAID` (e com a lista de itens inclusa e preenchida).
 
 #### Caso de Falha: Cancelar um Pedido Pago
 Tente cancelar o pedido que acabou de ser pago:
