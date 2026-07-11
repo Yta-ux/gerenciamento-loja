@@ -1,0 +1,35 @@
+# Binários compilados
+/bin
+/out
+/dist
+*.exe
+*.exe_*
+*.dll
+*.so
+*.dylib
+
+# Executável principal (se compilado na raiz)
+/gerenciamento-loja
+/api
+
+# Configurações locais e Credenciais
+.env
+.env.local
+.env.*.local
+
+# IDEs e Editores
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Banco de dados e Docker
+postgres_data/
+
+# Testes e Cobertura
+*.test
+*.out
+*.prof
