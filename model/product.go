@@ -16,7 +16,7 @@ type Product struct {
 }
 
 type ProductRepository interface {
-	Create(ctx context.Context, product Product) error
+	Create(ctx context.Context, product *Product) error
 	FindByID(ctx context.Context, id string) (Product, error)
 	ListProducts(ctx context.Context, limit int, offset int) ([]Product, error)
 }

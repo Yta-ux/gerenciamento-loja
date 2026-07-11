@@ -18,7 +18,7 @@ func NewOrderRepository(db *pgxpool.Pool) model.OrderRepository {
 	return &orderRepository{db: db}
 }
 
-func (r *orderRepository) Create(ctx context.Context, order model.Order) error {
+func (r *orderRepository) Create(ctx context.Context, order *model.Order) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to begin transaction: %w", err)
@@ -36,8 +36,10 @@ func (r *orderRepository) Create(ctx context.Context, order model.Order) error {
 	if err != nil {
 		return fmt.Errorf("failed to insert order: %w", err)
 	}
+	order.ID = orderID
 
-	for _, item := range order.Items {
+	for i := range order.Items {
+		item := &order.Items[i]
 
 		var dbStock int
 		productQuery := `SELECT stock FROM products WHERE id = $1 FOR UPDATE`
@@ -62,11 +64,15 @@ func (r *orderRepository) Create(ctx context.Context, order model.Order) error {
 		itemQuery := `
 			INSERT INTO item_orders (order_id, product_id, quantity, price) 
 			VALUES ($1, $2, $3, $4)
+			RETURNING id
 		`
-		_, err = tx.Exec(ctx, itemQuery, orderID, item.ProductID, item.Quantity, item.Price)
+		var itemID string
+		err = tx.QueryRow(ctx, itemQuery, orderID, item.ProductID, item.Quantity, item.Price).Scan(&itemID)
 		if err != nil {
 			return fmt.Errorf("failed to insert order item: %w", err)
 		}
+		item.ID = itemID
+		item.OrderID = orderID
 	}
 
 	if err = tx.Commit(ctx); err != nil {

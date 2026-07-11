@@ -42,7 +42,7 @@ func (s *ProductService) Create(ctx context.Context, name string, price float64,
 		Stock: stock,
 	}
 
-	err := s.productRepo.Create(ctx, product)
+	err := s.productRepo.Create(ctx, &product)
 
 	if err != nil {
 		return model.Product{}, fmt.Errorf("failed to create product: %w", err)

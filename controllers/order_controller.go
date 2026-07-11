@@ -108,6 +108,20 @@ func (c *OrderController) List(w http.ResponseWriter, r *http.Request) {
 	respondWithJSON(w, http.StatusOK, orders)
 }
 
+func (c *OrderController) ListPaidOrders(w http.ResponseWriter, r *http.Request){
+	limit, offset := parsePagination(r)
+
+	order, err := c.orderService.Filter(r.Context(), limit, offset, func(o model.Order) bool{
+		return o.Status == model.StatusPaid
+	})
+
+	if err != nil{
+		respondWithError(w, mapErrorToHTTPStatus(err), err.Error())
+	}
+
+	respondWithJSON(w, http.StatusOK, order)
+}
+
 // Pay godoc
 // @Summary      Confirmar pagamento de um pedido
 // @Description  Altera o status de um pedido PENDING para PAID.

@@ -80,7 +80,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, clientID string, items [
 		CreatedAt: time.Now(),
 	}
 
-	err = s.orderRepo.Create(ctx, order)
+	err = s.orderRepo.Create(ctx, &order)
 	if err != nil {
 		return model.Order{}, fmt.Errorf("failed to save order: %w", err)
 	}
@@ -129,4 +129,22 @@ func (s *OrderService) List(ctx context.Context, limit, offset int) ([]model.Ord
 		offset = 0
 	}
 	return s.orderRepo.ListOrders(ctx, limit, offset)
+}
+
+func (s *OrderService) Filter(ctx context.Context, limit int, offset int, predicate func(model.Order) bool) ([]model.Order, error){
+	orders, err := s.List(ctx, limit, offset)
+
+	if err != nil {
+        return nil, err
+    }
+
+	var filtered []model.Order
+
+	for _, order := range orders{
+		if predicate(order){
+		filtered = append(filtered, order)
+		}
+	}
+
+	return filtered, nil
 }

@@ -41,12 +41,13 @@ func (r *productRepository) FindByID(ctx context.Context, id string) (model.Prod
 	return p, nil
 }
 
-func (r *productRepository) Create(ctx context.Context, p model.Product) error {
+func (r *productRepository) Create(ctx context.Context, p *model.Product) error {
 	query := `
 		INSERT INTO products (id, name, price, stock) 
 		VALUES (COALESCE(NULLIF($1, '')::uuid, gen_random_uuid()), $2, $3, $4)
+		RETURNING id, created_at
 	`
-	_, err := r.db.Exec(ctx, query, p.ID, p.Name, p.Price, p.Stock)
+	err := r.db.QueryRow(ctx, query, p.ID, p.Name, p.Price, p.Stock).Scan(&p.ID, &p.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("failed to create product: %w", err)
 	}

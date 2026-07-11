@@ -1,8 +1,8 @@
 package model
 
 import (
-	"time"
 	"context"
+	"time"
 )
 
 type OrderStatus string 
@@ -24,7 +24,7 @@ type Order struct {
 }
 
 type OrderRepository interface {
-	Create(ctx context.Context, order Order) error
+	Create(ctx context.Context, order *Order) error
 	FindByID(ctx context.Context, id string) (Order, error)
 	UpdateStatus(ctx context.Context, id string, status OrderStatus) error 
 	ListOrders(ctx context.Context, limit int, offset int) ([]Order, error)	
