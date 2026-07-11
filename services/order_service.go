@@ -42,6 +42,10 @@ func (s *OrderService) CreateOrder(ctx context.Context, clientID string, items [
 
 	var orderItems []model.ItemOrder
 	var total float64
+	const (
+		discountThreshold = 5000.0
+		discountRate = 0.10
+	)
 
 	for _, item := range items {
 		if item.Quantity <= 0 {
@@ -61,6 +65,11 @@ func (s *OrderService) CreateOrder(ctx context.Context, clientID string, items [
 		total += item.Price * float64(item.Quantity)
 
 		orderItems = append(orderItems, item)
+	}
+
+
+	if total > discountThreshold {
+		total = total - (discountRate * total)
 	}
 
 	order := model.Order{
