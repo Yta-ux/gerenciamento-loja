@@ -1,0 +1,544 @@
+basePath: /
+definitions:
+  controllers.CreateClientRequest:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+    type: object
+  controllers.CreateOrderItemRequest:
+    properties:
+      product_id:
+        type: string
+      quantity:
+        type: integer
+    type: object
+  controllers.CreateOrderRequest:
+    properties:
+      client_id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/controllers.CreateOrderItemRequest'
+        type: array
+    type: object
+  controllers.CreateProductRequest:
+    properties:
+      name:
+        type: string
+      price:
+        type: number
+      stock:
+        type: integer
+    type: object
+  model.Client:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  model.ItemOrder:
+    properties:
+      id:
+        type: string
+      order_id:
+        type: string
+      price:
+        type: number
+      product_id:
+        type: string
+      quantity:
+        type: integer
+    type: object
+  model.Order:
+    properties:
+      client_id:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/model.ItemOrder'
+        type: array
+      status:
+        $ref: '#/definitions/model.OrderStatus'
+      total:
+        type: number
+    type: object
+  model.OrderStatus:
+    enum:
+    - PENDING
+    - PAID
+    - CANCELED
+    type: string
+    x-enum-varnames:
+    - StatusPending
+    - StatusPaid
+    - StatusCanceled
+  model.Product:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      price:
+        type: number
+      stock:
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API de gerenciamento de pedidos, produtos e clientes.
+  title: Gerenciamento de Loja API
+  version: "1.0"
+paths:
+  /clientes:
+    get:
+      consumes:
+      - application/json
+      description: Retorna uma lista paginada de clientes.
+      parameters:
+      - description: 'Quantidade limite de registros (padrão: 10)'
+        in: query
+        name: limit
+        type: integer
+      - description: 'Quantidade de registros a pular (padrão: 0)'
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Client'
+            type: array
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Listar clientes com paginação
+      tags:
+      - Clientes
+    post:
+      consumes:
+      - application/json
+      description: Registra um novo cliente no sistema com senha criptografada.
+      parameters:
+      - description: Dados do cliente
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.CreateClientRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Client'
+        "400":
+          description: invalid request body
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: email already exists
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Cadastrar um novo cliente
+      tags:
+      - Clientes
+  /clientes/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retorna os detalhes de um cliente cadastrado filtrando pelo ID.
+      parameters:
+      - description: ID do cliente (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Client'
+        "404":
+          description: client not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Buscar cliente por ID
+      tags:
+      - Clientes
+  /clientes/buscar:
+    get:
+      consumes:
+      - application/json
+      description: Retorna os detalhes de um cliente cadastrado através do endereço
+        de e-mail.
+      parameters:
+      - description: E-mail do cliente
+        in: query
+        name: email
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Client'
+        "400":
+          description: email query parameter required
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: client not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Buscar cliente por E-mail
+      tags:
+      - Clientes
+  /pedidos:
+    get:
+      consumes:
+      - application/json
+      description: Retorna uma lista paginada de pedidos cadastrados no sistema.
+      parameters:
+      - description: 'Quantidade limite de registros (padrão: 10)'
+        in: query
+        name: limit
+        type: integer
+      - description: 'Quantidade de registros a pular (padrão: 0)'
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Order'
+            type: array
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Listar pedidos com paginação
+      tags:
+      - Pedidos
+    post:
+      consumes:
+      - application/json
+      description: Registra um novo pedido no sistema, valida o estoque e faz a reserva
+        dos itens.
+      parameters:
+      - description: Dados do pedido e itens
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.CreateOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Order'
+        "400":
+          description: invalid request body or quantity
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: client or product not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: insufficient stock
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Criar um novo pedido
+      tags:
+      - Pedidos
+  /pedidos/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retorna os detalhes completos de um pedido, incluindo seus itens.
+      parameters:
+      - description: ID do pedido (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Order'
+        "404":
+          description: order not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Buscar pedido por ID
+      tags:
+      - Pedidos
+  /pedidos/{id}/cancelar:
+    post:
+      consumes:
+      - application/json
+      description: Altera o status de um pedido PENDING para CANCELED e devolve os
+        itens ao estoque de produtos.
+      parameters:
+      - description: ID do pedido (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: order canceled successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: invalid status transition
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: order not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Cancelar um pedido
+      tags:
+      - Pedidos
+  /pedidos/{id}/pagar:
+    post:
+      consumes:
+      - application/json
+      description: Altera o status de um pedido PENDING para PAID.
+      parameters:
+      - description: ID do pedido (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: order paid successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: invalid status transition
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: order not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Confirmar pagamento de um pedido
+      tags:
+      - Pedidos
+  /produtos:
+    get:
+      consumes:
+      - application/json
+      description: Retorna uma lista paginada de produtos cadastrados.
+      parameters:
+      - description: 'Quantidade limite de registros (padrão: 10)'
+        in: query
+        name: limit
+        type: integer
+      - description: 'Quantidade de registros a pular (padrão: 0)'
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Product'
+            type: array
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Listar produtos com paginação
+      tags:
+      - Produtos
+    post:
+      consumes:
+      - application/json
+      description: Adiciona um novo produto ao estoque da loja.
+      parameters:
+      - description: Dados do produto
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.CreateProductRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Product'
+        "400":
+          description: invalid request body
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Cadastrar um novo produto
+      tags:
+      - Produtos
+  /produtos/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retorna os detalhes de um produto cadastrado filtrando pelo ID.
+      parameters:
+      - description: ID do produto (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Product'
+        "404":
+          description: product not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Buscar produto por ID
+      tags:
+      - Produtos
+swagger: "2.0"
