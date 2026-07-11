@@ -9,6 +9,14 @@ import (
 	"github.com/yta-ux/gerenciamento-loja/model"
 )
 
+type ErrorResponse struct {
+	Error string `json:"error" example:"mensagem descritiva do erro"`
+}
+
+type MessageResponse struct {
+	Message string `json:"message" example:"operação realizada com sucesso"`
+}
+
 func respondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)

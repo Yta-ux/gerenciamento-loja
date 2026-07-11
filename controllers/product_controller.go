@@ -29,8 +29,8 @@ type CreateProductRequest struct {
 // @Produce      json
 // @Param        request body      CreateProductRequest  true  "Dados do produto"
 // @Success      201  {object}     model.Product
-// @Failure      400  {object}     map[string]string "invalid request body"
-// @Failure      500  {object}     map[string]string "internal server error"
+// @Failure      400  {object}     controllers.ErrorResponse "invalid request body"
+// @Failure      500  {object}     controllers.ErrorResponse "internal server error"
 // @Router       /produtos [post]
 func (p *ProductController) Create(w http.ResponseWriter, r *http.Request) {
 	var req CreateProductRequest
@@ -57,8 +57,8 @@ func (p *ProductController) Create(w http.ResponseWriter, r *http.Request) {
 // @Produce      json
 // @Param        id   path      string  true  "ID do produto (UUID)"
 // @Success      200  {object}  model.Product
-// @Failure      404  {object}  map[string]string "product not found"
-// @Failure      500  {object}  map[string]string "internal server error"
+// @Failure      404  {object}  controllers.ErrorResponse "product not found"
+// @Failure      500  {object}  controllers.ErrorResponse "internal server error"
 // @Router       /produtos/{id} [get]
 func (p *ProductController) GetByID(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
@@ -80,7 +80,7 @@ func (p *ProductController) GetByID(w http.ResponseWriter, r *http.Request) {
 // @Param        limit   query     int  false  "Quantidade limite de registros (padrão: 10)"
 // @Param        offset  query     int  false  "Quantidade de registros a pular (padrão: 0)"
 // @Success      200     {array}   model.Product
-// @Failure      500     {object}  map[string]string "internal server error"
+// @Failure      500     {object}  controllers.ErrorResponse "internal server error"
 // @Router       /produtos [get]
 func (p *ProductController) List(w http.ResponseWriter, r *http.Request) {
 	limit, offset := parsePagination(r)

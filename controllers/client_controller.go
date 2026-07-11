@@ -29,9 +29,9 @@ type CreateClientRequest struct {
 // @Produce      json
 // @Param        request body      CreateClientRequest  true  "Dados do cliente"
 // @Success      201  {object}     model.Client
-// @Failure      400  {object}     map[string]string "invalid request body"
-// @Failure      409  {object}     map[string]string "email already exists"
-// @Failure      500  {object}     map[string]string "internal server error"
+// @Failure      400  {object}     controllers.ErrorResponse "invalid request body"
+// @Failure      409  {object}     controllers.ErrorResponse "email already exists"
+// @Failure      500  {object}     controllers.ErrorResponse "internal server error"
 // @Router       /clientes [post]
 func (c *ClientController) Create(w http.ResponseWriter, r *http.Request) {
 	var req CreateClientRequest
@@ -57,8 +57,8 @@ func (c *ClientController) Create(w http.ResponseWriter, r *http.Request) {
 // @Produce      json
 // @Param        id   path      string  true  "ID do cliente (UUID)"
 // @Success      200  {object}  model.Client
-// @Failure      404  {object}  map[string]string "client not found"
-// @Failure      500  {object}  map[string]string "internal server error"
+// @Failure      404  {object}  controllers.ErrorResponse "client not found"
+// @Failure      500  {object}  controllers.ErrorResponse "internal server error"
 // @Router       /clientes/{id} [get]
 func (c *ClientController) GetByID(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
@@ -79,9 +79,9 @@ func (c *ClientController) GetByID(w http.ResponseWriter, r *http.Request) {
 // @Produce      json
 // @Param        email  query     string  true  "E-mail do cliente"
 // @Success      200    {object}  model.Client
-// @Failure      400    {object}  map[string]string "email query parameter required"
-// @Failure      404    {object}  map[string]string "client not found"
-// @Failure      500    {object}  map[string]string "internal server error"
+// @Failure      400    {object}  controllers.ErrorResponse "email query parameter required"
+// @Failure      404    {object}  controllers.ErrorResponse "client not found"
+// @Failure      500    {object}  controllers.ErrorResponse "internal server error"
 // @Router       /clientes/buscar [get]
 func (c *ClientController) GetByEmail(w http.ResponseWriter, r *http.Request) {
 	email := r.URL.Query().Get("email")
@@ -108,7 +108,7 @@ func (c *ClientController) GetByEmail(w http.ResponseWriter, r *http.Request) {
 // @Param        limit   query     int  false  "Quantidade limite de registros (padrão: 10)"
 // @Param        offset  query     int  false  "Quantidade de registros a pular (padrão: 0)"
 // @Success      200     {array}   model.Client
-// @Failure      500     {object}  map[string]string "internal server error"
+// @Failure      500     {object}  controllers.ErrorResponse "internal server error"
 // @Router       /clientes [get]
 func (c *ClientController) ListAll(w http.ResponseWriter, r *http.Request) {
 	limit, offset := parsePagination(r)

@@ -34,10 +34,10 @@ type CreateOrderRequest struct {
 // @Produce      json
 // @Param        request body      CreateOrderRequest  true  "Dados do pedido e itens"
 // @Success      201  {object}     model.Order
-// @Failure      400  {object}     map[string]string "invalid request body or quantity"
-// @Failure      404  {object}     map[string]string "client or product not found"
-// @Failure      409  {object}     map[string]string "insufficient stock"
-// @Failure      500  {object}     map[string]string "internal server error"
+// @Failure      400  {object}     controllers.ErrorResponse "invalid request body or quantity"
+// @Failure      404  {object}     controllers.ErrorResponse "client or product not found"
+// @Failure      409  {object}     controllers.ErrorResponse "insufficient stock"
+// @Failure      500  {object}     controllers.ErrorResponse "internal server error"
 // @Router       /pedidos [post]
 func (c *OrderController) Create(w http.ResponseWriter, r *http.Request) {
 	var req CreateOrderRequest
@@ -72,8 +72,8 @@ func (c *OrderController) Create(w http.ResponseWriter, r *http.Request) {
 // @Produce      json
 // @Param        id   path      string  true  "ID do pedido (UUID)"
 // @Success      200  {object}  model.Order
-// @Failure      404  {object}  map[string]string "order not found"
-// @Failure      500  {object}  map[string]string "internal server error"
+// @Failure      404  {object}  controllers.ErrorResponse "order not found"
+// @Failure      500  {object}  controllers.ErrorResponse "internal server error"
 // @Router       /pedidos/{id} [get]
 func (c *OrderController) GetByID(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
@@ -95,7 +95,7 @@ func (c *OrderController) GetByID(w http.ResponseWriter, r *http.Request) {
 // @Param        limit   query     int  false  "Quantidade limite de registros (padrão: 10)"
 // @Param        offset  query     int  false  "Quantidade de registros a pular (padrão: 0)"
 // @Success      200     {array}   model.Order
-// @Failure      500     {object}  map[string]string "internal server error"
+// @Failure      500     {object}  controllers.ErrorResponse "internal server error"
 // @Router       /pedidos [get]
 func (c *OrderController) List(w http.ResponseWriter, r *http.Request) {
 	limit, offset := parsePagination(r)
@@ -108,15 +108,27 @@ func (c *OrderController) List(w http.ResponseWriter, r *http.Request) {
 	respondWithJSON(w, http.StatusOK, orders)
 }
 
-func (c *OrderController) ListPaidOrders(w http.ResponseWriter, r *http.Request){
+// ListPaidOrders godoc
+// @Summary      Listar pedidos pagos
+// @Description  Retorna uma lista paginada de pedidos filtrados pelo status PAID.
+// @Tags         Pedidos
+// @Accept       json
+// @Produce      json
+// @Param        limit   query     int  false  "Quantidade limite de registros (padrão: 10)"
+// @Param        offset  query     int  false  "Quantidade de registros a pular (padrão: 0)"
+// @Success      200     {array}   model.Order
+// @Failure      500     {object}  controllers.ErrorResponse "internal server error"
+// @Router       /pedidos/pagos [get]
+func (c *OrderController) ListPaidOrders(w http.ResponseWriter, r *http.Request) {
 	limit, offset := parsePagination(r)
 
-	order, err := c.orderService.Filter(r.Context(), limit, offset, func(o model.Order) bool{
+	order, err := c.orderService.Filter(r.Context(), limit, offset, func(o model.Order) bool {
 		return o.Status == model.StatusPaid
 	})
 
-	if err != nil{
+	if err != nil {
 		respondWithError(w, mapErrorToHTTPStatus(err), err.Error())
+		return
 	}
 
 	respondWithJSON(w, http.StatusOK, order)
@@ -129,10 +141,10 @@ func (c *OrderController) ListPaidOrders(w http.ResponseWriter, r *http.Request)
 // @Accept       json
 // @Produce      json
 // @Param        id   path      string  true  "ID do pedido (UUID)"
-// @Success      200  {object}  map[string]string "order paid successfully"
-// @Failure      400  {object}  map[string]string "invalid status transition"
-// @Failure      404  {object}  map[string]string "order not found"
-// @Failure      500  {object}  map[string]string "internal server error"
+// @Success      200  {object}  controllers.MessageResponse "order paid successfully"
+// @Failure      400  {object}  controllers.ErrorResponse "invalid status transition"
+// @Failure      404  {object}  controllers.ErrorResponse "order not found"
+// @Failure      500  {object}  controllers.ErrorResponse "internal server error"
 // @Router       /pedidos/{id}/pagar [post]
 func (c *OrderController) Pay(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
@@ -152,10 +164,10 @@ func (c *OrderController) Pay(w http.ResponseWriter, r *http.Request) {
 // @Accept       json
 // @Produce      json
 // @Param        id   path      string  true  "ID do pedido (UUID)"
-// @Success      200  {object}  map[string]string "order canceled successfully"
-// @Failure      400  {object}  map[string]string "invalid status transition"
-// @Failure      404  {object}  map[string]string "order not found"
-// @Failure      500  {object}  map[string]string "internal server error"
+// @Success      200  {object}  controllers.MessageResponse "order canceled successfully"
+// @Failure      400  {object}  controllers.ErrorResponse "invalid status transition"
+// @Failure      404  {object}  controllers.ErrorResponse "order not found"
+// @Failure      500  {object}  controllers.ErrorResponse "internal server error"
 // @Router       /pedidos/{id}/cancelar [post]
 func (c *OrderController) Cancel(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
