@@ -17,10 +17,25 @@ func NewProductService(repo model.ProductRepository) *ProductService {
 }
 
 func (s *ProductService) Create(ctx context.Context, name string, price float64, stock int ) (model.Product, error){
-	if name == "" || price <= 0 || stock <= 0 {
-		return model.Product{}, errors.New("invalid product data")
+	
+	var errs []error
+	
+	if name == ""  {
+		errs = append(errs, errors.New("product name cannot be empty"))
 	}
 	
+	if price <= 0   {
+		errs = append(errs, errors.New("product price must be greater than zero"))
+	}
+
+	if stock < 0   {
+		errs = append(errs, errors.New("product stock cannot be negative"))
+	}
+
+	if len(errs) > 0 {
+		return model.Product{}, errors.Join(errs...)
+	}
+
 	product := model.Product{
 		Name: name,
 		Price: price,
