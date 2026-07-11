@@ -1,12 +1,15 @@
 package main
 
 import (
-
 	"fmt"
 	"net/http"
 
 	"github.com/yta-ux/gerenciamento-loja/config"
+	"github.com/yta-ux/gerenciamento-loja/controllers"
 	"github.com/yta-ux/gerenciamento-loja/database"
+	"github.com/yta-ux/gerenciamento-loja/repository"
+	"github.com/yta-ux/gerenciamento-loja/routes"
+	"github.com/yta-ux/gerenciamento-loja/services"
 )
 
 func main() {
@@ -22,10 +25,27 @@ func main() {
 	fmt.Println("Connected to database!")
 	
 
+	clientRepo := repository.NewClientRepository(dbPool)
+	productRepo := repository.NewProductRepository(dbPool)
+	orderRepo := repository.NewOrderRepository(dbPool)
+
+	clientService := services.NewClientService(clientRepo)
+	productService := services.NewProductService(productRepo)
+	orderService := services.NewOrderService(orderRepo, clientRepo, productRepo)
+	
+	
+	clientCtrl := controllers.NewClientController(clientService)
+	productCtrl := controllers.NewProductController(productService)
+	orderCtrl := controllers.NewOrderController(orderService)
+
 	mux := http.NewServeMux()
-    mux.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
-        w.Write([]byte("pong! Banco conectado!"))
-    })
+	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("pong! Banco conectado!"))
+	})
+	
+	routes.RegisterClientRoutes(mux, clientCtrl)
+	routes.RegisterProductRoutes(mux, productCtrl)
+	routes.RegisterOrderRoutes(mux, orderCtrl)
 
     fmt.Println("Servidor rodando na porta " + cfg.Port)
     http.ListenAndServe(":" + cfg.Port, mux)
