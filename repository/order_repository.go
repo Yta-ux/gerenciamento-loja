@@ -84,6 +84,19 @@ func (r *orderRepository) Create(ctx context.Context, order *model.Order) error 
 
 func (r *orderRepository) FindByID(ctx context.Context, id string) (model.Order, error) {
 	orderQuery := `SELECT id, client_id, status, total, created_at FROM orders WHERE id = $1`
+	itemsQuery := `
+	SELECT io.id, 
+	io.order_id, 
+	io.product_id, 
+	p.name AS product_name, 
+	io.quantity, 
+	io.price 
+	FROM item_orders io
+	JOIN products p ON io.product_id = p.id
+	WHERE io.order_id = $1
+	`
+
+	
 	var order model.Order
 	err := r.db.QueryRow(ctx, orderQuery, id).Scan(
 		&order.ID,
@@ -99,7 +112,6 @@ func (r *orderRepository) FindByID(ctx context.Context, id string) (model.Order,
 		return model.Order{}, fmt.Errorf("failed to query order: %w", err)
 	}
 
-	itemsQuery := `SELECT id, order_id, product_id, quantity, price FROM item_orders WHERE order_id = $1`
 	rows, err := r.db.Query(ctx, itemsQuery, order.ID)
 	if err != nil {
 		return model.Order{}, fmt.Errorf("failed to query order items: %w", err)
@@ -112,6 +124,7 @@ func (r *orderRepository) FindByID(ctx context.Context, id string) (model.Order,
 			&item.ID,
 			&item.OrderID,
 			&item.ProductID,
+			&item.ProductName,
 			&item.Quantity,
 			&item.Price,
 		)
